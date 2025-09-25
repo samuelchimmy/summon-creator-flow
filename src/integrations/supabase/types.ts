@@ -14,7 +14,159 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookings: {
+        Row: {
+          client_id: string
+          created_at: string
+          creator_id: string
+          id: string
+          meeting_slot_id: string
+          notes: string | null
+          payment_status: string
+          scheduled_at: string
+          status: string
+          transaction_hash: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          creator_id: string
+          id?: string
+          meeting_slot_id: string
+          notes?: string | null
+          payment_status?: string
+          scheduled_at: string
+          status?: string
+          transaction_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          creator_id?: string
+          id?: string
+          meeting_slot_id?: string
+          notes?: string | null
+          payment_status?: string
+          scheduled_at?: string
+          status?: string
+          transaction_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_meeting_slot_id_fkey"
+            columns: ["meeting_slot_id"]
+            isOneToOne: false
+            referencedRelation: "meeting_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_slots: {
+        Row: {
+          created_at: string
+          creator_id: string
+          description: string | null
+          duration_minutes: number
+          id: string
+          is_active: boolean | null
+          meeting_type: string
+          price_usdc: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          meeting_type?: string
+          price_usdc?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          meeting_type?: string
+          price_usdc?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_slots_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          farcaster_handle: string | null
+          full_name: string | null
+          hourly_rate: number | null
+          id: string
+          is_creator: boolean | null
+          timezone: string | null
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          farcaster_handle?: string | null
+          full_name?: string | null
+          hourly_rate?: number | null
+          id: string
+          is_creator?: boolean | null
+          timezone?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          farcaster_handle?: string | null
+          full_name?: string | null
+          hourly_rate?: number | null
+          id?: string
+          is_creator?: boolean | null
+          timezone?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

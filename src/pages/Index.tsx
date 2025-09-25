@@ -1,9 +1,14 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import MeetingCard from "@/components/MeetingCard";
 import SchedulingForm from "@/components/SchedulingForm";
+import AuthForm from "@/components/AuthForm";
+import Dashboard from "@/components/Dashboard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import heroImage from "@/assets/summon-hero.jpg";
 import { 
   Calendar, 
@@ -18,6 +23,44 @@ import {
 } from "lucide-react";
 
 const Index = () => {
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [showAuth, setShowAuth] = useState(false);
+
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setLoading(false);
+    });
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setShowAuth(false); // Close auth dialog when user signs in
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show dashboard if user is logged in
+  if (user) {
+    return <Dashboard user={user} onSignOut={() => setUser(null)} />;
+  }
+
   const mockMeetings = [
     {
       title: "Portfolio Review & Feedback",
@@ -83,6 +126,7 @@ const Index = () => {
     }
   ];
 
+  // Landing page content for non-authenticated users
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -95,49 +139,56 @@ const Index = () => {
           style={{ backgroundImage: `url(${heroImage})` }}
         />
         
-        <div className="relative container py-24 md:py-32 text-center space-y-8">
+        <div className="relative container py-20 md:py-24 text-center space-y-6">
           <Badge variant="secondary" className="mx-auto bg-secondary/80 text-foreground">
             <Star className="h-3 w-3 mr-1" />
             Now Available on Farcaster
           </Badge>
           
-          <div className="space-y-4 max-w-4xl mx-auto">
-            <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
+          <div className="space-y-3 max-w-3xl mx-auto">
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">
               Summon Time.
               <br />
               <span className="bg-gradient-primary bg-clip-text text-transparent">
                 Spark Connections.
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto">
               Effortlessly book, manage, and monetize meetings within the Farcaster social network.
               Built on Base for creators who value their time.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-            <Button variant="hero" size="xl">
-              <Calendar className="h-5 w-5" />
-              Start Booking
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-            <Button variant="outline" size="xl">
-              <Users className="h-5 w-5" />
+          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center pt-3">
+            <Dialog open={showAuth} onOpenChange={setShowAuth}>
+              <DialogTrigger asChild>
+                <Button variant="hero" size="lg">
+                  <Calendar className="h-4 w-4" />
+                  Start Booking
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="p-0 border-0 bg-transparent">
+                <AuthForm onSuccess={() => setShowAuth(false)} />
+              </DialogContent>
+            </Dialog>
+            <Button variant="outline" size="lg">
+              <Users className="h-4 w-4" />
               Browse Creators
             </Button>
           </div>
 
-          <div className="flex flex-wrap gap-6 justify-center items-center pt-8 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-accent" />
+          <div className="flex flex-wrap gap-4 justify-center items-center pt-6 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-3 w-3 text-accent" />
               <span>10% Platform Fee</span>
             </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-accent" />
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-3 w-3 text-accent" />
               <span>Instant USDC Payments</span>
             </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-accent" />
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-3 w-3 text-accent" />
               <span>Base Blockchain Security</span>
             </div>
           </div>
@@ -145,25 +196,25 @@ const Index = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-secondary/20">
-        <div className="container space-y-16">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+      <section className="py-16 bg-secondary/20">
+        <div className="container space-y-12">
+          <div className="text-center space-y-3">
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground">
               Built for Creators
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-base text-muted-foreground max-w-xl mx-auto">
               Everything you need to turn your expertise into income while building meaningful connections.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((feature, index) => (
-              <Card key={index} className="p-6 bg-gradient-card border-border/50 shadow-card text-center space-y-4">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Card key={index} className="p-5 bg-gradient-card border-border/50 shadow-card text-center space-y-3">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   {feature.icon}
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">{feature.title}</h3>
-                <p className="text-muted-foreground">{feature.description}</p>
+                <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground">{feature.description}</p>
               </Card>
             ))}
           </div>
@@ -171,18 +222,18 @@ const Index = () => {
       </section>
 
       {/* Popular Meetings */}
-      <section className="py-24">
-        <div className="container space-y-16">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+      <section className="py-16">
+        <div className="container space-y-12">
+          <div className="text-center space-y-3">
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground">
               Popular Meetings
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-base text-muted-foreground max-w-xl mx-auto">
               Connect with top creators and experts in the Farcaster ecosystem.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {mockMeetings.map((meeting, index) => (
               <MeetingCard key={index} {...meeting} />
             ))}
@@ -190,7 +241,7 @@ const Index = () => {
 
           <div className="text-center">
             <Button variant="outline" size="lg">
-              <Users className="h-5 w-5" />
+              <Users className="h-4 w-4" />
               Browse All Creators
             </Button>
           </div>
@@ -198,13 +249,13 @@ const Index = () => {
       </section>
 
       {/* Create Meeting Form */}
-      <section className="py-24 bg-secondary/20">
-        <div className="container space-y-16">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+      <section className="py-16 bg-secondary/20">
+        <div className="container space-y-12">
+          <div className="text-center space-y-3">
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground">
               Start Earning Today
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-base text-muted-foreground max-w-xl mx-auto">
               Create your first meeting slot and start monetizing your expertise.
             </p>
           </div>
@@ -214,42 +265,42 @@ const Index = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-background py-16">
+      <footer className="border-t border-border bg-background py-12">
         <div className="container">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
-                  <span className="text-lg font-bold text-foreground">S</span>
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-primary">
+                  <span className="text-base font-bold text-foreground">S</span>
                 </div>
-                <span className="text-xl font-bold text-foreground">Summon</span>
+                <span className="text-lg font-bold text-foreground">Summon</span>
               </div>
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The future of creator meetings on Farcaster.
               </p>
             </div>
             
-            <div className="space-y-4">
-              <h4 className="font-semibold text-foreground">Product</h4>
-              <ul className="space-y-2 text-muted-foreground">
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">Product</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#" className="hover:text-foreground transition-smooth">Features</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">Pricing</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">Integration</a></li>
               </ul>
             </div>
             
-            <div className="space-y-4">
-              <h4 className="font-semibold text-foreground">Developers</h4>
-              <ul className="space-y-2 text-muted-foreground">
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">Developers</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#" className="hover:text-foreground transition-smooth">API</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">Documentation</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">SDK</a></li>
               </ul>
             </div>
             
-            <div className="space-y-4">
-              <h4 className="font-semibold text-foreground">Community</h4>
-              <ul className="space-y-2 text-muted-foreground">
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">Community</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#" className="hover:text-foreground transition-smooth">Farcaster</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">Discord</a></li>
                 <li><a href="#" className="hover:text-foreground transition-smooth">Twitter</a></li>
@@ -257,15 +308,15 @@ const Index = () => {
             </div>
           </div>
           
-          <div className="mt-12 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center">
-            <p className="text-muted-foreground text-sm">
+          <div className="mt-8 pt-6 border-t border-border flex flex-col md:flex-row justify-between items-center">
+            <p className="text-muted-foreground text-xs">
               © 2024 Summon. Built on Base blockchain.
             </p>
-            <div className="flex gap-6 mt-4 md:mt-0">
-              <a href="#" className="text-muted-foreground hover:text-foreground text-sm transition-smooth">
+            <div className="flex gap-4 mt-3 md:mt-0">
+              <a href="#" className="text-muted-foreground hover:text-foreground text-xs transition-smooth">
                 Privacy
               </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground text-sm transition-smooth">
+              <a href="#" className="text-muted-foreground hover:text-foreground text-xs transition-smooth">
                 Terms
               </a>
             </div>
