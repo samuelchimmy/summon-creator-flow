@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useAccount, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useAppKitAccount } from '@reown/appkit/react';
+import { useSendTransaction, useWaitForTransactionReceipt } from 'wagmi';
 import { parseUnits } from 'viem';
-import { base } from 'wagmi/chains';
 import {
   Dialog,
   DialogContent,
@@ -14,8 +14,24 @@ import { Calendar } from '@/components/ui/calendar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { USDC_ADDRESSES, ERC20_ABI } from '@/config/web3';
 import { Loader2 } from 'lucide-react';
+
+// USDC Contract Address on Base
+const USDC_ADDRESS = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+
+// ERC20 Transfer ABI
+const ERC20_TRANSFER_ABI = [
+  {
+    name: 'transfer',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'to', type: 'address' },
+      { name: 'amount', type: 'uint256' }
+    ],
+    outputs: [{ name: '', type: 'bool' }]
+  }
+] as const;
 
 interface BookingConfirmationDialogProps {
   open: boolean;
@@ -41,63 +57,44 @@ export const BookingConfirmationDialog = ({
   creator,
 }: BookingConfirmationDialogProps) => {
   const [selectedDate, setSelectedDate] = useState<Date>();
-  const { address, isConnected, chain } = useAccount();
-  const { switchChain } = useSwitchChain();
-  const { data: hash, writeContract, isPending: isWriting } = useWriteContract();
+  const { address, isConnected } = useAppKitAccount();
+  const { sendTransaction, data: hash, isPending } = useSendTransaction();
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({ hash });
 
   const handlePayment = async () => {
-    // Check wallet connection
     if (!isConnected || !address) {
       toast.error('Please connect your wallet first');
       return;
     }
 
-    // Check if creator has wallet address
     if (!creator.wallet_address) {
       toast.error('Creator has not set up their wallet address');
       return;
     }
 
-    // Check date selection
     if (!selectedDate) {
       toast.error('Please select a date for your meeting');
       return;
     }
 
-    // Check network
-    if (chain?.id !== base.id) {
-      toast.info('Switching to Base network...');
-      try {
-        await switchChain({ chainId: base.id });
-      } catch (error) {
-        toast.error('Failed to switch network');
-        return;
-      }
-    }
-
     try {
-      // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast.error('You must be logged in to book');
         return;
       }
 
-      // Initiate USDC transfer
-      const amountInUnits = parseUnits(meetingSlot.price_usdc.toString(), 6); // USDC has 6 decimals
-
-      writeContract({
-        address: USDC_ADDRESSES[base.id],
-        abi: ERC20_ABI,
-        functionName: 'transfer',
-        args: [creator.wallet_address as `0x${string}`, amountInUnits],
-        chain: base,
-        account: address as `0x${string}`,
-      });
-
-      // Wait for transaction to complete
       toast.info('Processing payment...');
+
+      // Encode USDC transfer
+      const amountInUnits = parseUnits(meetingSlot.price_usdc.toString(), 6);
+      const transferData = `0xa9059cbb${creator.wallet_address.slice(2).padStart(64, '0')}${amountInUnits.toString(16).padStart(64, '0')}`;
+
+      sendTransaction({
+        to: USDC_ADDRESS as `0x${string}`,
+        data: transferData as `0x${string}`,
+        chainId: 8453, // Base mainnet
+      });
     } catch (error) {
       console.error('Payment error:', error);
       toast.error('Payment failed. Please try again.');
@@ -134,11 +131,11 @@ export const BookingConfirmationDialog = ({
   };
 
   // Trigger booking creation when transaction is confirmed
-  if (hash && !isConfirming && !isWriting) {
+  if (hash && !isConfirming && !isPending) {
     handleTransactionSuccess();
   }
 
-  const isProcessing = isWriting || isConfirming;
+  const isProcessing = isPending || isConfirming;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

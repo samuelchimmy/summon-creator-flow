@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Calendar, Menu } from "lucide-react";
-import { ConnectWalletButton } from "@/components/ConnectWalletButton";
+import { ConnectButton } from "@/components/ui/ConnectButton";
 
 const Header = () => {
   return (
@@ -31,7 +31,7 @@ const Header = () => {
             <Menu className="h-5 w-5" />
           </Button>
           <div className="hidden md:flex">
-            <ConnectWalletButton />
+            <ConnectButton />
           </div>
           <Button variant="hero" size="sm">
             <Calendar className="h-4 w-4" />
