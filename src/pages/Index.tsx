@@ -1,14 +1,11 @@
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
+import { useAppKit } from '@reown/appkit/react';
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import MeetingCard from "@/components/MeetingCard";
 import SchedulingForm from "@/components/SchedulingForm";
-import Dashboard from "@/components/Dashboard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import heroImage from "@/assets/summon-hero.jpg";
 import { 
   Calendar, 
   DollarSign, 
@@ -23,65 +20,6 @@ import {
 
 const Index = () => {
   const { open } = useAppKit();
-  const { address, isConnected } = useAppKitAccount();
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Fetch profile when wallet is connected
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (!address) {
-        setProfile(null);
-        return;
-      }
-
-      const { data } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('wallet_address', address)
-        .maybeSingle();
-
-      setProfile(data);
-    };
-
-    fetchProfile();
-  }, [address]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show dashboard if user is connected via wallet or logged in
-  if (isConnected || user) {
-    // Create a user object from profile for Web3 users
-    const dashboardUser = user || { id: profile?.id };
-    return <Dashboard user={dashboardUser} onSignOut={() => setUser(null)} />;
-  }
 
   const mockMeetings = [
     {
@@ -157,18 +95,13 @@ const Index = () => {
     }
   ];
 
-  // Landing page content for non-authenticated users
   return (
     <div className="min-h-screen bg-background">
       <Header />
       
       {/* Hero Section */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-hero opacity-90" />
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: `url(${heroImage})` }}
-        />
+        <div className="absolute inset-0 bg-gradient-hero" />
         
         <div className="relative container py-20 md:py-24 text-center space-y-6">
           <Badge variant="secondary" className="mx-auto bg-secondary/80 text-foreground">
@@ -292,65 +225,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-background py-12">
-        <div className="container">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-primary">
-                  <span className="text-base font-bold text-foreground">S</span>
-                </div>
-                <span className="text-lg font-bold text-foreground">Summon</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                The future of creator meetings on Farcaster.
-              </p>
-            </div>
-            
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Product</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-smooth">Features</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">Pricing</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">Integration</a></li>
-              </ul>
-            </div>
-            
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Developers</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-smooth">API</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">Documentation</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">SDK</a></li>
-              </ul>
-            </div>
-            
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Community</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-smooth">Farcaster</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">Discord</a></li>
-                <li><a href="#" className="hover:text-foreground transition-smooth">Twitter</a></li>
-              </ul>
-            </div>
-          </div>
-          
-          <div className="mt-8 pt-6 border-t border-border flex flex-col md:flex-row justify-between items-center">
-            <p className="text-muted-foreground text-xs">
-              © 2024 Summon. Built on Base blockchain.
-            </p>
-            <div className="flex gap-4 mt-3 md:mt-0">
-              <a href="#" className="text-muted-foreground hover:text-foreground text-xs transition-smooth">
-                Privacy
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground text-xs transition-smooth">
-                Terms
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

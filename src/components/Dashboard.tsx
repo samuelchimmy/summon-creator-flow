@@ -1,23 +1,24 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAppKitAccount, useDisconnect } from '@reown/appkit/react';
 import { LinkFarcasterButton } from "@/components/LinkFarcasterButton";
 import { ShareMeetingButton } from "@/components/ShareMeetingButton";
 import { EditProfileDialog } from "@/components/EditProfileDialog";
-import {
+import { 
   Calendar, 
   Plus, 
-  Settings, 
   DollarSign, 
   Clock, 
-  Users, 
   LogOut,
   User,
-  Edit
+  Edit,
+  Home
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -43,39 +44,69 @@ interface DashboardProps {
 }
 
 const Dashboard = ({ user, onSignOut }: DashboardProps) => {
+  const { address } = useAppKitAccount();
+  const { disconnect } = useDisconnect();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [authUser, setAuthUser] = useState<any>(null);
   const [meetingSlots, setMeetingSlots] = useState<MeetingSlot[]>([]);
   const [bookings, setBookings] = useState<BookingData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
+    const getAuthUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setAuthUser(session?.user ?? null);
+    };
+    getAuthUser();
+  }, []);
+
+  useEffect(() => {
     fetchUserData();
-  }, [user]);
+  }, [address, authUser]);
 
   const fetchUserData = async () => {
     try {
       setLoading(true);
       
-      // Fetch profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
+      let profileData = null;
+      let userId = null;
 
-      if (profileError && profileError.code !== 'PGRST116') {
-        throw profileError;
+      // Try to get profile by wallet address first
+      if (address) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('wallet_address', address)
+          .maybeSingle();
+        profileData = data;
+        userId = data?.id;
+      }
+
+      // If no wallet, try auth user
+      if (!profileData && authUser) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', authUser.id)
+          .maybeSingle();
+        profileData = data;
+        userId = authUser.id;
       }
 
       setProfile(profileData);
+
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
 
       // Fetch meeting slots if user is a creator
       if (profileData?.is_creator) {
         const { data: slotsData, error: slotsError } = await supabase
           .from('meeting_slots')
           .select('*')
-          .eq('creator_id', user.id)
+          .eq('creator_id', userId)
           .order('created_at', { ascending: false });
 
         if (slotsError) throw slotsError;
@@ -94,7 +125,7 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
           payment_status,
           meeting_slots!inner(title, duration_minutes, price_usdc)
         `)
-        .or(`creator_id.eq.${user.id},client_id.eq.${user.id}`)
+        .or(`creator_id.eq.${userId},client_id.eq.${userId}`)
         .order('created_at', { ascending: false });
 
       if (bookingsError) throw bookingsError;
@@ -112,13 +143,13 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
   };
 
   const toggleCreatorMode = async () => {
-    if (!profile) return;
+    if (!profile?.id) return;
 
     try {
       const { error } = await supabase
         .from('profiles')
         .update({ is_creator: !profile.is_creator })
-        .eq('id', user.id);
+        .eq('id', profile.id);
 
       if (error) throw error;
 
@@ -141,6 +172,12 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
   };
 
   const handleSignOut = async () => {
+    // Disconnect wallet if connected
+    if (address) {
+      disconnect();
+    }
+    
+    // Sign out from Supabase auth
     const { error } = await supabase.auth.signOut();
     if (error) {
       toast({
@@ -169,14 +206,20 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur">
         <div className="container flex h-14 items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-smooth">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
               <span className="text-lg font-bold text-foreground">S</span>
             </div>
             <h1 className="text-lg font-bold text-foreground">Summon</h1>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/">
+                <Home className="h-4 w-4" />
+                Home
+              </Link>
+            </Button>
             <Button variant="outline" size="sm" onClick={toggleCreatorMode}>
               <User className="h-4 w-4" />
               {profile?.is_creator ? 'Disable Creator' : 'Become Creator'}
@@ -384,11 +427,11 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                     <h3 className="text-lg font-semibold text-foreground">Profile Information</h3>
                     <EditProfileDialog 
                       profile={{
-                        id: profile?.id || user.id,
+                        id: profile?.id || '',
                         full_name: profile?.full_name || null,
                         username: profile?.username || null,
                       }}
-                      userEmail={user?.email && !user.email.startsWith('0x') ? user.email : undefined}
+                      userEmail={authUser?.email}
                       onProfileUpdated={fetchUserData}
                     />
                   </div>
@@ -414,16 +457,18 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                         <p className="text-sm text-foreground">{user.email}</p>
                       </div>
                     )}
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground">Farcaster</label>
-                      <div className="mt-2">
-                        <LinkFarcasterButton
-                          userId={user.id}
-                          currentHandle={profile?.farcaster_handle}
-                          onLinked={fetchUserData}
-                        />
-                      </div>
-                    </div>
+                      {profile?.id && (
+                        <div>
+                          <label className="text-xs font-medium text-muted-foreground">Farcaster</label>
+                          <div className="mt-2">
+                            <LinkFarcasterButton
+                              userId={profile.id}
+                              currentHandle={profile?.farcaster_handle}
+                              onLinked={fetchUserData}
+                            />
+                          </div>
+                        </div>
+                      )}
                     <div>
                       <label className="text-xs font-medium text-muted-foreground">Account Type</label>
                       <p className="text-sm text-foreground">

@@ -1,9 +1,38 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Calendar, Menu } from "lucide-react";
-import { ConnectButton } from "@/components/ui/ConnectButton";
+import { Moon, Sun, User, Wallet } from "lucide-react";
+import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
+import { useTheme } from "@/components/ThemeProvider";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const Header = () => {
+  const navigate = useNavigate();
+  const { open } = useAppKit();
+  const { isConnected } = useAppKitAccount();
+  const { theme, setTheme } = useTheme();
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleAuthAction = () => {
+    if (isConnected || user) {
+      navigate('/profile');
+    } else {
+      open();
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -14,28 +43,31 @@ const Header = () => {
           <h1 className="text-xl font-bold text-foreground">Summon</h1>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
-          <a href="#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-smooth">
-            Features
-          </a>
-          <a href="#pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-smooth">
-            Pricing
-          </a>
-          <a href="#about" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-smooth">
-            About
-          </a>
-        </nav>
-
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="h-5 w-5" />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          >
+            {theme === "light" ? (
+              <Moon className="h-5 w-5" />
+            ) : (
+              <Sun className="h-5 w-5" />
+            )}
           </Button>
-          <div className="hidden md:flex">
-            <ConnectButton />
-          </div>
-          <Button variant="hero" size="sm">
-            <Calendar className="h-4 w-4" />
-            Book Meeting
+
+          <Button variant="outline" size="sm" onClick={handleAuthAction}>
+            {isConnected || user ? (
+              <>
+                <User className="h-4 w-4" />
+                Profile
+              </>
+            ) : (
+              <>
+                <Wallet className="h-4 w-4" />
+                Connect
+              </>
+            )}
           </Button>
         </div>
       </div>
