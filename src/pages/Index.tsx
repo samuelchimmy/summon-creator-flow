@@ -79,7 +79,7 @@ const Index = () => {
   // Show dashboard if user is connected via wallet or logged in
   if (isConnected || user) {
     // Create a user object from profile for Web3 users
-    const dashboardUser = user || { id: profile?.id, email: address };
+    const dashboardUser = user || { id: profile?.id };
     return <Dashboard user={dashboardUser} onSignOut={() => setUser(null)} />;
   }
 

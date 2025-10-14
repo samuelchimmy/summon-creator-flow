@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { LinkFarcasterButton } from "@/components/LinkFarcasterButton";
 import { ShareMeetingButton } from "@/components/ShareMeetingButton";
-import { 
+import { EditProfileDialog } from "@/components/EditProfileDialog";
+import {
   Calendar, 
   Plus, 
   Settings, 
@@ -381,10 +382,15 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-foreground">Profile Information</h3>
-                    <Button variant="outline" size="sm">
-                      <Settings className="h-4 w-4" />
-                      Edit Profile
-                    </Button>
+                    <EditProfileDialog 
+                      profile={{
+                        id: profile?.id || user.id,
+                        full_name: profile?.full_name || null,
+                        username: profile?.username || null,
+                      }}
+                      userEmail={user?.email && !user.email.startsWith('0x') ? user.email : undefined}
+                      onProfileUpdated={fetchUserData}
+                    />
                   </div>
                   
                   <div className="grid gap-4">
@@ -396,10 +402,18 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                       <label className="text-xs font-medium text-muted-foreground">Username</label>
                       <p className="text-sm text-foreground">@{profile?.username || 'Not set'}</p>
                     </div>
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground">Email</label>
-                      <p className="text-sm text-foreground">{user?.email}</p>
-                    </div>
+                    {profile?.wallet_address && (
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground">Wallet Address</label>
+                        <p className="text-sm text-foreground font-mono">{profile.wallet_address}</p>
+                      </div>
+                    )}
+                    {user?.email && !user.email.startsWith('0x') && (
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground">Email</label>
+                        <p className="text-sm text-foreground">{user.email}</p>
+                      </div>
+                    )}
                     <div>
                       <label className="text-xs font-medium text-muted-foreground">Farcaster</label>
                       <div className="mt-2">
