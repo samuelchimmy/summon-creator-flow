@@ -430,6 +430,7 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                         id: profile?.id || '',
                         full_name: profile?.full_name || null,
                         username: profile?.username || null,
+                        wallet_address: profile?.wallet_address || null,
                       }}
                       userEmail={authUser?.email}
                       onProfileUpdated={fetchUserData}

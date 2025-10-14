@@ -12,6 +12,7 @@ interface EditProfileDialogProps {
     id: string;
     full_name: string | null;
     username: string | null;
+    wallet_address?: string | null;
   };
   userEmail?: string;
   onProfileUpdated: () => void;
@@ -89,6 +90,17 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
               placeholder="Enter your username"
             />
           </div>
+          {profile.wallet_address && (
+            <div className="space-y-2">
+              <Label htmlFor="wallet">Wallet Address</Label>
+              <Input
+                id="wallet"
+                value={profile.wallet_address}
+                disabled
+                className="font-mono text-sm"
+              />
+            </div>
+          )}
           {userEmail && (
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
