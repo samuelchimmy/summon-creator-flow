@@ -138,6 +138,7 @@ export type Database = {
           timezone: string | null
           updated_at: string
           username: string | null
+          wallet_address: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -151,6 +152,7 @@ export type Database = {
           timezone?: string | null
           updated_at?: string
           username?: string | null
+          wallet_address?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -164,6 +166,7 @@ export type Database = {
           timezone?: string | null
           updated_at?: string
           username?: string | null
+          wallet_address?: string | null
         }
         Relationships: []
       }

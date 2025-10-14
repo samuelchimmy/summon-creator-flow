@@ -63,43 +63,52 @@ const Index = () => {
 
   const mockMeetings = [
     {
-      title: "Portfolio Review & Feedback",
-      creator: {
-        name: "Alex Chen",
-        handle: "alexdesign",
-        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
+      meetingSlot: {
+        id: "mock-1",
+        title: "Portfolio Review & Feedback",
+        duration_minutes: 30,
+        price_usdc: 25,
+        meeting_type: "consultation",
+        creator_id: "mock-creator-1"
       },
-      duration: "30 min",
-      price: "25",
-      currency: "USDC",
-      available: true,
-      tags: ["Design", "Feedback", "Portfolio"]
+      creator: {
+        full_name: "Alex Chen",
+        farcaster_handle: "alexdesign",
+        avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face",
+        wallet_address: null
+      }
     },
     {
-      title: "Strategy Session",
-      creator: {
-        name: "Sarah Kim",
-        handle: "sarahstrat",
-        avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face"
+      meetingSlot: {
+        id: "mock-2",
+        title: "Strategy Session",
+        duration_minutes: 60,
+        price_usdc: 50,
+        meeting_type: "consultation",
+        creator_id: "mock-creator-2"
       },
-      duration: "1 hour",
-      price: "50",
-      currency: "USDC",
-      available: true,
-      tags: ["Strategy", "Business", "Growth"]
+      creator: {
+        full_name: "Sarah Kim",
+        farcaster_handle: "sarahstrat",
+        avatar_url: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face",
+        wallet_address: null
+      }
     },
     {
-      title: "Creative Collaboration",
-      creator: {
-        name: "Mike Rodriguez",
-        handle: "mikecreates",
-        avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face"
+      meetingSlot: {
+        id: "mock-3",
+        title: "Creative Collaboration",
+        duration_minutes: 45,
+        price_usdc: 35,
+        meeting_type: "consultation",
+        creator_id: "mock-creator-3"
       },
-      duration: "45 min",
-      price: "35",
-      currency: "USDC",
-      available: false,
-      tags: ["Creative", "Collaboration", "Art"]
+      creator: {
+        full_name: "Mike Rodriguez",
+        farcaster_handle: "mikecreates",
+        avatar_url: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
+        wallet_address: null
+      }
     }
   ];
 

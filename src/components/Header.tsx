@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Calendar, Menu, User } from "lucide-react";
+import { Calendar, Menu } from "lucide-react";
+import { ConnectWalletButton } from "@/components/ConnectWalletButton";
 
 const Header = () => {
   return (
@@ -28,10 +29,9 @@ const Header = () => {
           <Button variant="ghost" size="icon" className="md:hidden">
             <Menu className="h-5 w-5" />
           </Button>
-          <Button variant="outline" size="sm" className="hidden md:flex">
-            <User className="h-4 w-4" />
-            Connect Wallet
-          </Button>
+          <div className="hidden md:flex">
+            <ConnectWalletButton />
+          </div>
           <Button variant="hero" size="sm">
             <Calendar className="h-4 w-4" />
             Book Meeting

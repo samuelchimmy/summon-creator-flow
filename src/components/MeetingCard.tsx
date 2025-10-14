@@ -1,88 +1,101 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Calendar, Clock, DollarSign, Users } from "lucide-react";
+import { BookingConfirmationDialog } from "@/components/BookingConfirmationDialog";
 
 interface MeetingCardProps {
-  title: string;
-  creator: {
-    name: string;
-    avatar?: string;
-    handle: string;
+  meetingSlot: {
+    id: string;
+    title: string;
+    duration_minutes: number;
+    price_usdc: number;
+    meeting_type: string;
+    creator_id: string;
   };
-  duration: string;
-  price: string;
-  currency: string;
-  available: boolean;
-  tags?: string[];
+  creator: {
+    full_name: string | null;
+    avatar_url: string | null;
+    farcaster_handle: string | null;
+    wallet_address: string | null;
+  };
 }
 
-const MeetingCard = ({ title, creator, duration, price, currency, available, tags }: MeetingCardProps) => {
+const MeetingCard = ({ meetingSlot, creator }: MeetingCardProps) => {
+  const [dialogOpen, setDialogOpen] = useState(false);
+
   return (
-    <Card className="p-6 bg-gradient-card border-border/50 shadow-card hover:shadow-glow/20 transition-all duration-300 group">
-      <div className="space-y-4">
-        {/* Creator Info */}
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 ring-2 ring-primary/20">
-            <AvatarImage src={creator.avatar} alt={creator.name} />
-            <AvatarFallback className="bg-secondary text-foreground font-medium">
-              {creator.name.split(' ').map(n => n[0]).join('')}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="font-semibold text-foreground">{creator.name}</p>
-            <p className="text-sm text-muted-foreground">@{creator.handle}</p>
+    <>
+      <Card className="p-6 bg-gradient-card border-border/50 shadow-card hover:shadow-glow/20 transition-all duration-300 group">
+        <div className="space-y-4">
+          {/* Creator Info */}
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+              <AvatarImage src={creator.avatar_url || undefined} alt={creator.full_name || 'Creator'} />
+              <AvatarFallback className="bg-secondary text-foreground font-medium">
+                {creator.full_name?.split(' ').map(n => n[0]).join('') || '?'}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <p className="font-semibold text-foreground">{creator.full_name || 'Anonymous'}</p>
+              {creator.farcaster_handle && (
+                <p className="text-sm text-muted-foreground">@{creator.farcaster_handle}</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Meeting Title */}
-        <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-smooth">
-          {title}
-        </h3>
+          {/* Meeting Title */}
+          <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-smooth">
+            {meetingSlot.title}
+          </h3>
 
-        {/* Meeting Details */}
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <Clock className="h-4 w-4" />
-            {duration}
+          {/* Meeting Details */}
+          <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              {meetingSlot.duration_minutes} min
+            </div>
+            <div className="flex items-center gap-1">
+              <DollarSign className="h-4 w-4" />
+              {meetingSlot.price_usdc} USDC
+            </div>
+            <div className="flex items-center gap-1">
+              <Users className="h-4 w-4" />
+              1-on-1
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <DollarSign className="h-4 w-4" />
-            {price} {currency}
-          </div>
-          <div className="flex items-center gap-1">
-            <Users className="h-4 w-4" />
-            1-on-1
-          </div>
-        </div>
 
-        {/* Tags */}
-        {tags && tags.length > 0 && (
+          {/* Type Badge */}
           <div className="flex flex-wrap gap-2">
-            {tags.map((tag, index) => (
-              <Badge
-                key={index}
-                variant="secondary"
-                className="text-xs bg-secondary/50 text-muted-foreground hover:bg-secondary"
-              >
-                {tag}
-              </Badge>
-            ))}
+            <Badge
+              variant="secondary"
+              className="text-xs bg-secondary/50 text-muted-foreground hover:bg-secondary"
+            >
+              {meetingSlot.meeting_type}
+            </Badge>
           </div>
-        )}
 
-        {/* Book Button */}
-        <Button 
-          variant={available ? "default" : "secondary"} 
-          className="w-full"
-          disabled={!available}
-        >
-          <Calendar className="h-4 w-4" />
-          {available ? "Book Meeting" : "Currently Unavailable"}
-        </Button>
-      </div>
-    </Card>
+          {/* Book Button */}
+          <Button 
+            variant="default"
+            className="w-full"
+            onClick={() => setDialogOpen(true)}
+          >
+            <Calendar className="h-4 w-4" />
+            Book Meeting
+          </Button>
+        </div>
+      </Card>
+
+      <BookingConfirmationDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        meetingSlot={meetingSlot}
+        creator={creator}
+      />
+    </>
   );
 };
 
