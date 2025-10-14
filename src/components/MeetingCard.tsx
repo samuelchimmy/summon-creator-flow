@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,19 @@ interface MeetingCardProps {
 }
 
 const MeetingCard = ({ meetingSlot, creator }: MeetingCardProps) => {
+  const { open } = useAppKit();
+  const { isConnected } = useAppKitAccount();
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  const handleBookClick = () => {
+    if (!isConnected) {
+      // Open wallet connection modal if not connected
+      open();
+    } else {
+      // Open booking dialog if connected
+      setDialogOpen(true);
+    }
+  };
 
   return (
     <>
@@ -81,10 +94,10 @@ const MeetingCard = ({ meetingSlot, creator }: MeetingCardProps) => {
           <Button 
             variant="default"
             className="w-full"
-            onClick={() => setDialogOpen(true)}
+            onClick={handleBookClick}
           >
             <Calendar className="h-4 w-4" />
-            Book Meeting
+            {isConnected ? 'Book Meeting' : 'Connect to Book'}
           </Button>
         </div>
       </Card>

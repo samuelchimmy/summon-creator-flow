@@ -175,7 +175,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_or_create_profile: {
+        Args: { p_auth_user_id?: string; p_wallet_address: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

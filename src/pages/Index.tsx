@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
 import Header from "@/components/Header";
 import MeetingCard from "@/components/MeetingCard";
 import SchedulingForm from "@/components/SchedulingForm";
-import AuthForm from "@/components/AuthForm";
 import Dashboard from "@/components/Dashboard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import heroImage from "@/assets/summon-hero.jpg";
 import { 
   Calendar, 
@@ -23,9 +22,11 @@ import {
 } from "lucide-react";
 
 const Index = () => {
+  const { open } = useAppKit();
+  const { address, isConnected } = useAppKitAccount();
   const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showAuth, setShowAuth] = useState(false);
 
   useEffect(() => {
     // Get initial session
@@ -39,11 +40,30 @@ const Index = () => {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
-      setShowAuth(false); // Close auth dialog when user signs in
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Fetch profile when wallet is connected
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!address) {
+        setProfile(null);
+        return;
+      }
+
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('wallet_address', address)
+        .maybeSingle();
+
+      setProfile(data);
+    };
+
+    fetchProfile();
+  }, [address]);
 
   if (loading) {
     return (
@@ -56,9 +76,11 @@ const Index = () => {
     );
   }
 
-  // Show dashboard if user is logged in
-  if (user) {
-    return <Dashboard user={user} onSignOut={() => setUser(null)} />;
+  // Show dashboard if user is connected via wallet or logged in
+  if (isConnected || user) {
+    // Create a user object from profile for Web3 users
+    const dashboardUser = user || { id: profile?.id, email: address };
+    return <Dashboard user={dashboardUser} onSignOut={() => setUser(null)} />;
   }
 
   const mockMeetings = [
@@ -169,18 +191,15 @@ const Index = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center pt-3">
-            <Dialog open={showAuth} onOpenChange={setShowAuth}>
-              <DialogTrigger asChild>
-                <Button variant="hero" size="lg">
-                  <Calendar className="h-4 w-4" />
-                  Start Booking
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="p-0 border-0 bg-transparent">
-                <AuthForm onSuccess={() => setShowAuth(false)} />
-              </DialogContent>
-            </Dialog>
+            <Button 
+              variant="hero" 
+              size="lg"
+              onClick={() => open()}
+            >
+              <Calendar className="h-4 w-4" />
+              Start Booking
+              <ArrowRight className="h-4 w-4" />
+            </Button>
             <Button variant="outline" size="lg">
               <Users className="h-4 w-4" />
               Browse Creators
