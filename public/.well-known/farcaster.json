@@ -1,0 +1,13 @@
+{
+  "accountAssociation": {},
+  "frame": {
+    "version": "1",
+    "name": "Summon",
+    "iconUrl": "https://summon.app/icon.png",
+    "splashImageUrl": "https://summon.app/splash.png",
+    "splashBackgroundColor": "#111116",
+    "homeUrl": "https://summon.app",
+    "webhookUrl": "https://summon.app/api/webhook"
+  },
+  "baseBuilder": {}
+}

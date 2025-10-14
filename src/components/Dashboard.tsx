@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { LinkFarcasterButton } from "@/components/LinkFarcasterButton";
+import { ShareMeetingButton } from "@/components/ShareMeetingButton";
 import { 
   Calendar, 
   Plus, 
@@ -331,10 +333,10 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                   </Card>
                 ) : (
                   <div className="grid gap-4">
-                    {meetingSlots.map((slot) => (
+                     {meetingSlots.map((slot) => (
                       <Card key={slot.id} className="p-4 bg-gradient-card border-border/50 shadow-card">
                         <div className="flex items-center justify-between">
-                          <div className="space-y-1">
+                          <div className="space-y-1 flex-1">
                             <h4 className="font-medium text-foreground">{slot.title}</h4>
                             <p className="text-sm text-muted-foreground line-clamp-2">
                               {slot.description}
@@ -346,12 +348,25 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                               <span className="text-muted-foreground">{slot.meeting_type}</span>
                             </div>
                           </div>
-                          <div className="text-right space-y-1">
-                            <p className="font-semibold text-foreground">${slot.price_usdc} USDC</p>
-                            <p className="text-xs text-muted-foreground">{slot.duration_minutes}min</p>
-                            <Button variant="ghost" size="sm">
-                              <Edit className="h-3 w-3" />
-                            </Button>
+                          <div className="flex flex-col items-end gap-2">
+                            <div className="text-right space-y-1">
+                              <p className="font-semibold text-foreground">${slot.price_usdc} USDC</p>
+                              <p className="text-xs text-muted-foreground">{slot.duration_minutes}min</p>
+                            </div>
+                            <div className="flex gap-2">
+                              <ShareMeetingButton
+                                meetingSlot={{
+                                  id: slot.id,
+                                  title: slot.title,
+                                  duration_minutes: slot.duration_minutes,
+                                  price_usdc: Number(slot.price_usdc),
+                                }}
+                                creatorUsername={profile?.username || undefined}
+                              />
+                              <Button variant="ghost" size="sm">
+                                <Edit className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </Card>
@@ -385,12 +400,16 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                       <label className="text-xs font-medium text-muted-foreground">Email</label>
                       <p className="text-sm text-foreground">{user?.email}</p>
                     </div>
-                    {profile?.farcaster_handle && (
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground">Farcaster Handle</label>
-                        <p className="text-sm text-foreground">{profile.farcaster_handle}</p>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground">Farcaster</label>
+                      <div className="mt-2">
+                        <LinkFarcasterButton
+                          userId={user.id}
+                          currentHandle={profile?.farcaster_handle}
+                          onLinked={fetchUserData}
+                        />
                       </div>
-                    )}
+                    </div>
                     <div>
                       <label className="text-xs font-medium text-muted-foreground">Account Type</label>
                       <p className="text-sm text-foreground">
