@@ -73,37 +73,42 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
       let profileData = null;
       let userId = null;
 
-      // Try to get profile by wallet address first
+      // Ensure a single canonical profile exists and link wallet to auth profile
       if (address) {
-        console.log('Looking up profile by wallet address:', address);
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('wallet_address', address)
-          .maybeSingle();
-        
-        if (error) {
-          console.error('Error fetching profile by wallet:', error);
-        } else {
-          console.log('Profile found by wallet:', data);
-          profileData = data;
-          userId = data?.id;
+        console.log('Ensuring profile exists via RPC get_or_create_profile');
+        const { data: profileId, error: rpcError } = await supabase.rpc('get_or_create_profile', {
+          p_wallet_address: address,
+          p_auth_user_id: authUser?.id ?? null,
+        });
+        if (rpcError) {
+          console.error('RPC get_or_create_profile error:', rpcError);
+        } else if (profileId) {
+          console.log('RPC returned profile id:', profileId);
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', profileId)
+            .maybeSingle();
+          if (error) {
+            console.error('Error fetching profile by id from RPC:', error);
+          } else {
+            profileData = data;
+            userId = data?.id;
+          }
         }
       }
 
-      // If no wallet, try auth user
+      // Fallback: if still no profile and we have an auth user, fetch by auth user id
       if (!profileData && authUser) {
-        console.log('Looking up profile by auth user ID:', authUser.id);
+        console.log('Fetching profile by auth user ID as fallback:', authUser.id);
         const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', authUser.id)
           .maybeSingle();
-        
         if (error) {
-          console.error('Error fetching profile by auth user:', error);
+          console.error('Error fetching profile by auth user (fallback):', error);
         } else {
-          console.log('Profile found by auth user:', data);
           profileData = data;
           userId = authUser.id;
         }

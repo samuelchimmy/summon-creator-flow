@@ -61,6 +61,11 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
         throw profileError;
       }
 
+      if (!data || (Array.isArray(data) && data.length === 0)) {
+        console.error('No rows updated (likely due to permissions).');
+        throw new Error('No changes saved. Please ensure you are signed in with the correct account.');
+      }
+
       console.log('Profile updated successfully:', data);
 
       // Update email if changed and user has auth account
