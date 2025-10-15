@@ -21,10 +21,13 @@ export const AuthListener = () => {
       try {
         console.log('Syncing profile for address:', address);
         
-        // Call the RPC function to get or create profile
+        // Fetch current auth session (if any) so we can link wallet to the authenticated profile
+        const { data: { session } } = await supabase.auth.getSession();
+
+        // Call the RPC function to get or create profile, linking to auth user when available
         const { data, error } = await supabase.rpc('get_or_create_profile', {
           p_wallet_address: address,
-          p_auth_user_id: null // For wallet-only auth, we don't have Supabase auth ID
+          p_auth_user_id: session?.user?.id ?? null
         });
 
         if (error) {
