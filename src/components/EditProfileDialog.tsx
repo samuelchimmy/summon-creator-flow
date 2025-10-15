@@ -25,42 +25,72 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
   const [username, setUsername] = useState(profile.username || "");
   const [email, setEmail] = useState(userEmail || "");
 
+  // Reset form when dialog opens or profile changes
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (isOpen) {
+      setFullName(profile.full_name || "");
+      setUsername(profile.username || "");
+      setEmail(userEmail || "");
+    }
+  };
+
   const handleSave = async () => {
+    if (!profile.id) {
+      toast.error("Profile ID is missing. Please reconnect your wallet.");
+      return;
+    }
+
     try {
       setLoading(true);
+      console.log('Updating profile with ID:', profile.id);
+      console.log('New values:', { full_name: fullName, username });
 
       // Update profile
-      const { error: profileError } = await supabase
+      const { data, error: profileError } = await supabase
         .from('profiles')
         .update({
           full_name: fullName || null,
           username: username || null,
         })
-        .eq('id', profile.id);
+        .eq('id', profile.id)
+        .select();
 
-      if (profileError) throw profileError;
+      if (profileError) {
+        console.error('Profile update error:', profileError);
+        throw profileError;
+      }
+
+      console.log('Profile updated successfully:', data);
 
       // Update email if changed and user has auth account
       if (email && email !== userEmail) {
         const { error: emailError } = await supabase.auth.updateUser({
           email: email
         });
-        if (emailError) throw emailError;
+        if (emailError) {
+          console.error('Email update error:', emailError);
+          throw emailError;
+        }
       }
 
       toast.success("Profile updated successfully");
       setOpen(false);
-      onProfileUpdated();
+      
+      // Wait a bit before refetching to ensure DB is updated
+      setTimeout(() => {
+        onProfileUpdated();
+      }, 300);
     } catch (error) {
       console.error('Error updating profile:', error);
-      toast.error("Failed to update profile");
+      toast.error("Failed to update profile: " + (error as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <Settings className="h-4 w-4" />

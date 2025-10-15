@@ -68,32 +68,48 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
   const fetchUserData = async () => {
     try {
       setLoading(true);
+      console.log('Fetching user data. Address:', address, 'Auth User:', authUser?.id);
       
       let profileData = null;
       let userId = null;
 
       // Try to get profile by wallet address first
       if (address) {
-        const { data } = await supabase
+        console.log('Looking up profile by wallet address:', address);
+        const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .eq('wallet_address', address)
           .maybeSingle();
-        profileData = data;
-        userId = data?.id;
+        
+        if (error) {
+          console.error('Error fetching profile by wallet:', error);
+        } else {
+          console.log('Profile found by wallet:', data);
+          profileData = data;
+          userId = data?.id;
+        }
       }
 
       // If no wallet, try auth user
       if (!profileData && authUser) {
-        const { data } = await supabase
+        console.log('Looking up profile by auth user ID:', authUser.id);
+        const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', authUser.id)
           .maybeSingle();
-        profileData = data;
-        userId = authUser.id;
+        
+        if (error) {
+          console.error('Error fetching profile by auth user:', error);
+        } else {
+          console.log('Profile found by auth user:', data);
+          profileData = data;
+          userId = authUser.id;
+        }
       }
 
+      console.log('Final profile data:', profileData);
       setProfile(profileData);
 
       if (!userId) {
@@ -132,6 +148,7 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
       setBookings(bookingsData || []);
       
     } catch (error) {
+      console.error('Error in fetchUserData:', error);
       toast({
         title: "Error",
         description: "Failed to load dashboard data",
