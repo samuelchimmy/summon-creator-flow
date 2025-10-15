@@ -175,6 +175,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_current_wallet_address: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_or_create_profile: {
         Args: { p_auth_user_id?: string; p_wallet_address: string }
         Returns: string

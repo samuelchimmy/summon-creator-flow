@@ -46,24 +46,31 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
       console.log('Updating profile with ID:', profile.id);
       console.log('New values:', { full_name: fullName, username });
 
-      // Update profile
+      // Update profile - use wallet_address for better wallet-only auth support
+      const updateFilter = profile.wallet_address 
+        ? { wallet_address: profile.wallet_address }
+        : { id: profile.id };
+
+      console.log('Updating profile with filter:', updateFilter);
+
       const { data, error: profileError } = await supabase
         .from('profiles')
         .update({
           full_name: fullName || null,
           username: username || null,
         })
-        .eq('id', profile.id)
-        .select();
+        .match(updateFilter)
+        .select()
+        .single();
 
       if (profileError) {
         console.error('Profile update error:', profileError);
         throw profileError;
       }
 
-      if (!data || (Array.isArray(data) && data.length === 0)) {
-        console.error('No rows updated (likely due to permissions).');
-        throw new Error('No changes saved. Please ensure you are signed in with the correct account.');
+      if (!data) {
+        console.error('No profile found to update.');
+        throw new Error('Profile not found. Please try reconnecting your wallet.');
       }
 
       console.log('Profile updated successfully:', data);
@@ -80,12 +87,10 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
       }
 
       toast.success("Profile updated successfully");
-      setOpen(false);
       
-      // Wait a bit before refetching to ensure DB is updated
-      setTimeout(() => {
-        onProfileUpdated();
-      }, 300);
+      // Refresh profile data immediately
+      onProfileUpdated();
+      setOpen(false);
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error("Failed to update profile: " + (error as Error).message);
