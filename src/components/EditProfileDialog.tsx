@@ -46,20 +46,34 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
       console.log('Updating profile with ID:', profile.id);
       console.log('New values:', { full_name: fullName, username });
 
-      // Update profile - use wallet_address for better wallet-only auth support
-      const updateFilter = profile.wallet_address 
-        ? { wallet_address: profile.wallet_address }
-        : { id: profile.id };
-
-      console.log('Updating profile with filter:', updateFilter);
-
-      const { data, error: profileError } = await supabase
+      // Check if user has an active Supabase auth session
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      // Determine update strategy based on auth state
+      let updateQuery = supabase
         .from('profiles')
         .update({
           full_name: fullName || null,
           username: username || null,
-        })
-        .match(updateFilter)
+        });
+
+      // If authenticated and session user matches profile, update by ID (most reliable)
+      if (session?.user?.id && session.user.id === profile.id) {
+        console.log('Updating by profile ID (authenticated user)');
+        updateQuery = updateQuery.eq('id', profile.id);
+      } 
+      // Otherwise, use wallet_address (safe now with unique constraint)
+      else if (profile.wallet_address) {
+        console.log('Updating by wallet address (wallet-only auth)');
+        updateQuery = updateQuery.eq('wallet_address', profile.wallet_address);
+      } 
+      // Fallback to ID if no wallet address
+      else {
+        console.log('Updating by profile ID (fallback)');
+        updateQuery = updateQuery.eq('id', profile.id);
+      }
+
+      const { data, error: profileError } = await updateQuery
         .select()
         .maybeSingle();
 
@@ -70,7 +84,7 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
 
       if (!data) {
         console.error('No profile found to update.');
-        throw new Error('Profile not found. Please try reconnecting your wallet.');
+        throw new Error('No changes saved. Please reconnect and try again.');
       }
 
       console.log('Profile updated successfully:', data);
