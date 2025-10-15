@@ -80,8 +80,14 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
           p_wallet_address: address,
           p_auth_user_id: authUser?.id ?? null,
         });
+        
         if (rpcError) {
           console.error('RPC get_or_create_profile error:', rpcError);
+          toast({
+            title: "Error",
+            description: "Failed to sync profile. Please reconnect your wallet.",
+            variant: "destructive",
+          });
         } else if (profileId) {
           console.log('RPC returned profile id:', profileId);
           const { data, error } = await supabase
@@ -89,11 +95,13 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
             .select('*')
             .eq('id', profileId)
             .maybeSingle();
+          
           if (error) {
             console.error('Error fetching profile by id from RPC:', error);
-          } else {
+          } else if (data) {
+            console.log('Profile fetched from RPC:', data);
             profileData = data;
-            userId = data?.id;
+            userId = data.id;
           }
         }
       }
@@ -106,15 +114,26 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
           .select('*')
           .eq('id', authUser.id)
           .maybeSingle();
+        
         if (error) {
           console.error('Error fetching profile by auth user (fallback):', error);
-        } else {
+        } else if (data) {
+          console.log('Profile fetched by auth user:', data);
           profileData = data;
           userId = authUser.id;
         }
       }
 
       console.log('Final profile data:', profileData);
+      
+      if (!profileData) {
+        toast({
+          title: "Profile Error",
+          description: "Could not load your profile. Please try reconnecting your wallet.",
+          variant: "destructive",
+        });
+      }
+      
       setProfile(profileData);
 
       if (!userId) {
@@ -447,16 +466,22 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-foreground">Profile Information</h3>
-                    <EditProfileDialog 
-                      profile={{
-                        id: profile?.id || '',
-                        full_name: profile?.full_name || null,
-                        username: profile?.username || null,
-                        wallet_address: profile?.wallet_address || null,
-                      }}
-                      userEmail={authUser?.email}
-                      onProfileUpdated={fetchUserData}
-                    />
+                    {profile?.id ? (
+                      <EditProfileDialog 
+                        profile={{
+                          id: profile.id,
+                          full_name: profile.full_name || null,
+                          username: profile.username || null,
+                          wallet_address: profile.wallet_address || address || null,
+                        }}
+                        userEmail={authUser?.email}
+                        onProfileUpdated={fetchUserData}
+                      />
+                    ) : (
+                      <Button variant="outline" size="sm" disabled>
+                        Loading...
+                      </Button>
+                    )}
                   </div>
                   
                   <div className="grid gap-4">
@@ -468,10 +493,12 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
                       <label className="text-xs font-medium text-muted-foreground">Username</label>
                       <p className="text-sm text-foreground">@{profile?.username || 'Not set'}</p>
                     </div>
-                    {profile?.wallet_address && (
+                    {(profile?.wallet_address || address) && (
                       <div>
                         <label className="text-xs font-medium text-muted-foreground">Wallet Address</label>
-                        <p className="text-sm text-foreground font-mono">{profile.wallet_address}</p>
+                        <p className="text-sm text-foreground font-mono">
+                          {profile?.wallet_address || address}
+                        </p>
                       </div>
                     )}
                     {user?.email && !user.email.startsWith('0x') && (
