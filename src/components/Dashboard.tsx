@@ -122,6 +122,7 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
             }
           }
         }
+      }
 
       // Fallback: if still no profile and we have an auth user, fetch by auth user id
       if (!profileData && authUser) {
