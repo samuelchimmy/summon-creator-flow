@@ -90,21 +90,38 @@ const Dashboard = ({ user, onSignOut }: DashboardProps) => {
           });
         } else if (profileId) {
           console.log('RPC returned profile id:', profileId);
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', profileId)
-            .maybeSingle();
-          
-          if (error) {
-            console.error('Error fetching profile by id from RPC:', error);
-          } else if (data) {
-            console.log('Profile fetched from RPC:', data);
-            profileData = data;
-            userId = data.id;
+          // If authenticated, read from protected table; otherwise, use public view
+          if (authUser?.id) {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', profileId)
+              .maybeSingle();
+
+            if (error) {
+              console.error('Error fetching profile by id from RPC (auth):', error);
+            } else if (data) {
+              console.log('Profile fetched from RPC (auth):', data);
+              profileData = data;
+              userId = data.id;
+            }
+          } else {
+            const { data, error } = await supabase
+              .from('public_profiles')
+              .select('*')
+              .eq('id', profileId)
+              .maybeSingle();
+
+            if (error) {
+              console.error('Error fetching profile from public view:', error);
+            } else if (data) {
+              const merged = { ...data, wallet_address: address } as Profile;
+              console.log('Public profile fetched, merged with wallet:', merged);
+              profileData = merged;
+              userId = merged.id as unknown as string;
+            }
           }
         }
-      }
 
       // Fallback: if still no profile and we have an auth user, fetch by auth user id
       if (!profileData && authUser) {
