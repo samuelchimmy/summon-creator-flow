@@ -61,7 +61,7 @@ export function EditProfileDialog({ profile, userEmail, onProfileUpdated }: Edit
         })
         .match(updateFilter)
         .select()
-        .single();
+        .maybeSingle();
 
       if (profileError) {
         console.error('Profile update error:', profileError);
